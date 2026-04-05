@@ -1,0 +1,36 @@
+name: lims
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=2.19.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  intl: ^0.20.2
+
+  flutter_localizations:
+    sdk: flutter
+
+  provider: ^6.0.5
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.2.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  http: ^1.2.2   # <-- add this line
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/logo.png
+    - assets/login_side.jpg
+    - assets/signin_side.jpg
+    - assets/google.png
+
+  generate: true

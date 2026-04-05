@@ -1,0 +1,205 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class NewAppointmentPage extends StatefulWidget {
+  const NewAppointmentPage({super.key});
+
+  @override
+  State<NewAppointmentPage> createState() => _NewAppointmentPageState();
+}
+
+class _NewAppointmentPageState extends State<NewAppointmentPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _patientNameController = TextEditingController();
+  final TextEditingController _withWhomController = TextEditingController();
+  final TextEditingController _dateController = TextEditingController();
+  final TextEditingController _timeController = TextEditingController();
+  final TextEditingController _locationController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+
+  final String apiUrl = "http://10.0.2.2:8000/api/patient-appointments/";
+  // 10.0.2.2 works on Android emulator.
+  // On real device, use your PC’s local IP like http://192.168.x.x:8000/
+
+  @override
+  void dispose() {
+    _patientNameController.dispose();
+    _withWhomController.dispose();
+    _dateController.dispose();
+    _timeController.dispose();
+    _locationController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_formKey.currentState!.validate()) {
+      final payload = {
+        "patient_name": _patientNameController.text,
+        "with_whom": _withWhomController.text,
+        "date": _dateController.text,
+        "time": _timeController.text,
+        "location": _locationController.text,
+        "notes": _notesController.text,
+      };
+
+      try {
+        final res = await http.post(
+          Uri.parse(apiUrl),
+          headers: {"Content-Type": "application/json"},
+          body: jsonEncode(payload),
+        );
+
+        if (res.statusCode == 201) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Appointment saved successfully!")),
+          );
+
+          _patientNameController.clear();
+          _withWhomController.clear();
+          _dateController.clear();
+          _timeController.clear();
+          _locationController.clear();
+          _notesController.clear();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Failed: ${res.body}")),
+          );
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e")),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+      initialDate: DateTime.now(),
+    );
+    if (picked != null) {
+      setState(() {
+        _dateController.text = picked.toIso8601String().split("T").first;
+      });
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+    if (picked != null) {
+      setState(() {
+        _timeController.text = picked.format(context);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("New Appointment")),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text("Schedule a New Appointment",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 20),
+
+              TextFormField(
+                controller: _patientNameController,
+                decoration: const InputDecoration(
+                  labelText: "Patient Name",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                v == null || v.isEmpty ? "Please enter patient name" : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _withWhomController,
+                decoration: const InputDecoration(
+                  labelText: "With (Doctor/Lab/etc.)",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                v == null || v.isEmpty ? "Please enter with whom" : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _dateController,
+                readOnly: true,
+                onTap: _pickDate,
+                decoration: const InputDecoration(
+                  labelText: "Date",
+                  border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today),
+                ),
+                validator: (v) =>
+                v == null || v.isEmpty ? "Please select a date" : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _timeController,
+                readOnly: true,
+                onTap: _pickTime,
+                decoration: const InputDecoration(
+                  labelText: "Time",
+                  border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.access_time),
+                ),
+                validator: (v) =>
+                v == null || v.isEmpty ? "Please select a time" : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _locationController,
+                decoration: const InputDecoration(
+                  labelText: "Location",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                v == null || v.isEmpty ? "Please enter location" : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _notesController,
+                decoration: const InputDecoration(
+                  labelText: "Notes",
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 3,
+              ),
+              const SizedBox(height: 24),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _submit,
+                  icon: const Icon(Icons.save),
+                  label: const Text("Save Appointment"),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
